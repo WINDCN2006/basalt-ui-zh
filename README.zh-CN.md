@@ -15,4 +15,4 @@ dotnet publish src/BasaltUI/BasaltUI.csproj -c Release -r win-x64 --self-contain
 
 本项目基于 [hvmzx/Basalt-UI](https://github.com/hvmzx/Basalt-UI)。汉化内容集中在 `src/BasaltUI/UiText.cs` 以及桌面视图和状态显示代码中。
 
-上游仓库目前没有明显的许可证文件。本仓库先设为私有，公开分发前应确认上游项目的授权条件。
+仓库没有附加许可证文件。上游项目的授权条件请以原仓库为准。

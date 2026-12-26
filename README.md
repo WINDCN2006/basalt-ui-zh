@@ -1,40 +1,26 @@
-# Basalt UI
+# Basalt UI 简体中文界面
 
-A Windows tray app around [basalt](https://github.com/jesdga95/basalt): run the inference server
-from the tray instead of a terminal.
+这是 [Basalt UI](https://github.com/hvmzx/Basalt-UI) 的简体中文界面修改版，用于从 Windows 系统托盘管理 Basalt 推理服务器。
 
-![the dashboard: a config running in its card, the machine's memory and GPU figures, the console below](docs/screenshot.png)
+[English](README.en.md) · 简体中文
 
-- **Named configs** — whole basalt documents (models, server, engine, raw JSON), loaded and stopped
-  with a click, several running at once on their own ports; the dashboard shows every config, running
-  or not.
-- **The machine as Windows counts it** — RAM and VRAM from Task Manager's own sources, GPU
-  utilisation, temperature and power, throughput sparklines and per-model request history.
-- **Before you commit 80 GB** — a load preview prices a model against the free VRAM, RAM and disk
-  before anything loads, and says what would stream from the SSD.
-- **Model downloads** — search Hugging Face, pull `.basalt` / `.gguf` packs over many connections,
-  resumable, checked against the published sha256.
-- **Console** — basalt's output in a selectable log pane, filterable and saveable.
+![Basalt UI 仪表盘，显示配置、硬件状态和控制台](docs/screenshot.png)
 
-Dark and light themes follow Windows' own setting; every window, tray menu and dialog is drawn by
-the app itself.
+## 汉化范围
 
-## Install
+桌面窗口、设置、模型浏览与下载、托盘菜单和常用状态提示已汉化。Basalt 引擎提供的网页界面保持原样。配置字段名称保留英文，以匹配引擎要求。
 
-Download `BasaltUI-<version>-setup.exe` from the
-[latest release](https://github.com/hvmzx/Basalt-UI/releases/latest) and run it. It installs per-user
-(no admin needed), adds a Start menu shortcut, and appears in Settings → Apps for uninstalling. A
-portable single-file `BasaltUI.exe` is on the release page too, if you would rather not install.
+## 构建
 
-Everything the app keeps — settings, configs, logs — lives in `%APPDATA%\BasaltUI`; basalt itself is
-downloaded from inside the app the first time it starts. The tray icon lands in the taskbar-corner
-overflow; drag it out once if you want it beside the clock.
-
-## Releases
-
-Every `v*` tag pushed builds both exes and publishes them as a GitHub release. To cut a version:
+需要 .NET 10 SDK 和 Windows 桌面开发组件。
 
 ```powershell
-powershell -ExecutionPolicy Bypass -File release.ps1              # next patch version
-powershell -ExecutionPolicy Bypass -File release.ps1 -Part minor   # next minor version
+dotnet build src/BasaltUI/BasaltUI.csproj -c Release
+dotnet publish src/BasaltUI/BasaltUI.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -o publish
 ```
+
+## 上游项目
+
+本项目基于 [hvmzx/Basalt-UI](https://github.com/hvmzx/Basalt-UI)。汉化内容集中在 `src/BasaltUI/UiText.cs` 以及桌面视图和状态显示代码中。
+
+仓库没有附加许可证文件。上游项目的授权条件请以原仓库为准。
