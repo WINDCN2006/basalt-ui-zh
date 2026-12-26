@@ -1,0 +1,559 @@
+<!--
+  SettingsPage.xaml — settings as a page inside the main window, not a second window over it. The
+  header row (path, dirty flag, Save) sits under the window's own header, which carries the back
+  arrow; everything below is the form, the models, the raw JSON.
+-->
+<UserControl x:Class="BasaltUI.SettingsPage"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:cv="clr-namespace:BasaltUI.Converters" xmlns:c="clr-namespace:BasaltUI.Controls"
+             Background="{x:Null}"
+             Foreground="{DynamicResource TextPrimary}"
+             FontFamily="{StaticResource FontText}" FontSize="13"
+             UseLayoutRounding="True"
+             TextOptions.TextFormattingMode="Display">
+
+    <UserControl.Resources>
+        <!-- the small actions that live on a row rather than in a toolbar: a glyph, no words -->
+        <Style x:Key="RowIconButton" TargetType="Button" BasedOn="{StaticResource GhostButton}">
+            <Setter Property="Width" Value="22" />
+            <Setter Property="Height" Value="22" />
+            <Setter Property="Padding" Value="0" />
+            <Setter Property="Margin" Value="2,0,0,0" />
+        </Style>
+    </UserControl.Resources>
+
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="44" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+
+        <!-- ============ which file we are editing, and whether it has changed ============ -->
+        <DockPanel x:Name="SettingsHeader" Grid.Row="0" LastChildFill="False" Margin="20,0,20,0" Background="Transparent">
+            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                <TextBlock x:Name="DirtyText" Text="" Foreground="{DynamicResource Warn}"
+                           VerticalAlignment="Center" Margin="0,0,12,0" />
+                <Button x:Name="RevertButton" Content="Revert" Click="Revert_Click" Margin="0,0,8,0" />
+                <Button x:Name="SaveButton" Content="Save config" Style="{StaticResource AccentButton}"
+                        Click="Save_Click" MinWidth="104" />
+            </StackPanel>
+        </DockPanel>
+
+        <!-- ============ the tabs ============ -->
+        <TabControl Grid.Row="1" x:Name="Tabs" Visibility="Collapsed" Margin="20,0,20,0" />
+
+        <!-- ============ the tab pages, kept out of the TabControl so the tab strip stays a hairline strip ============ -->
+        <Grid Grid.Row="2" Margin="20,0,20,0">
+            <Grid x:Name="PageBasalt" Visibility="Collapsed">
+                <ScrollViewer VerticalScrollBarVisibility="Auto">
+                    <StackPanel MaxWidth="880" HorizontalAlignment="Left" Margin="2,16,14,20">
+                        <TextBlock Text="PROGRAM AND FILES" Style="{StaticResource Label}" FontSize="11"
+                                   Foreground="{DynamicResource TextFaint}" FontWeight="SemiBold" Margin="0,2,0,10" />
+
+                        <Grid Margin="0,2">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="180" />
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <TextBlock Text="basalt.exe" Style="{StaticResource Label}" VerticalAlignment="Center" />
+                            <TextBox x:Name="ExeBox" Grid.Column="1" Margin="0,0,10,0" />
+                            <Button Grid.Column="2" Content="Browse…" Click="BrowseExe_Click" />
+                        </Grid>
+
+
+                        <Grid Margin="0,10,0,2">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="180" />
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <TextBlock Text="models folder" Style="{StaticResource Label}" VerticalAlignment="Center" />
+                            <TextBox x:Name="ModelsFolderBox" Grid.Column="1" Margin="0,0,10,0" />
+                            <Button Grid.Column="2" Content="Browse…" Click="BrowseModels_Click" />
+                        </Grid>
+
+                        <TextBlock Text="STARTUP AND TRAY" Style="{StaticResource Label}" FontSize="11"
+                                   Foreground="{DynamicResource TextFaint}" FontWeight="SemiBold" Margin="0,22,0,8" />
+                        <CheckBox x:Name="AutostartCheck" Content="Start Basalt UI when Windows starts" Margin="0,4" />
+                        <CheckBox x:Name="StartOnLaunchCheck" Content="Start my configs when Basalt UI opens" Margin="0,4" />
+                        <CheckBox x:Name="StartMinimisedCheck" Content="Open hidden in the tray" Margin="0,4" />
+                        <CheckBox x:Name="TrayOnCloseCheck" Content="Close button hides to the tray instead of quitting" Margin="0,4" />
+                        <CheckBox x:Name="StopOnExitCheck" Content="Stop basalt when Basalt UI quits" Margin="0,4" />
+                        <CheckBox x:Name="OpenWebCheck" Content="Open the web UI in the browser the first time the server answers" Margin="0,4" />
+
+                        <Grid Margin="0,14,0,2">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="180" />
+                                <ColumnDefinition Width="120" />
+                                <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+                            <TextBlock Text="stop grace, seconds" Style="{StaticResource Label}" VerticalAlignment="Center" />
+                            <TextBox x:Name="GraceBox" Grid.Column="1" HorizontalAlignment="Left" MinWidth="76" />
+                            <TextBlock Grid.Column="2" Style="{StaticResource Label}" Margin="12,0,0,0" TextWrapping="Wrap"
+                                       VerticalAlignment="Center"
+                                       Text="How long to wait for a clean Ctrl+C shutdown before forcing the process down. Big models need a moment to flush." />
+                        </Grid>
+
+                        <Grid Margin="0,10,0,2">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="180" />
+                                <ColumnDefinition Width="120" />
+                                <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+                            <TextBlock Text="refresh, ms" Style="{StaticResource Label}" VerticalAlignment="Center" />
+                            <TextBox x:Name="PollBox" Grid.Column="1" HorizontalAlignment="Left" MinWidth="76" />
+                            <TextBlock Grid.Column="2" Style="{StaticResource Label}" Margin="12,0,0,0" TextWrapping="Wrap"
+                                       VerticalAlignment="Center"
+                                       Text="How often to ask /health and /metrics; charts update every second read." />
+                        </Grid>
+
+                        <TextBlock Text="DOWNLOADS" Style="{StaticResource Label}" FontSize="11"
+                                   Foreground="{DynamicResource TextFaint}" FontWeight="SemiBold" Margin="0,22,0,8" />
+                        <Grid Margin="0,2">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="180" />
+                                <ColumnDefinition Width="140" />
+                                <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+                            <TextBlock Text="parallel connections" Style="{StaticResource Label}" VerticalAlignment="Center" />
+                            <TextBox x:Name="ConnectionsBox" Grid.Column="1" HorizontalAlignment="Left" MinWidth="76" />
+                            <TextBlock Grid.Column="2" Style="{StaticResource Label}" Margin="12,0,0,0" TextWrapping="Wrap"
+                                       VerticalAlignment="Center"
+                                       Text="A big file arrives in byte ranges on several connections at once, which is what makes it fast — and what lets an interrupted download carry on. 8 is a good number." />
+                        </Grid>
+
+                        <Grid Margin="0,10,0,2">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="180" />
+                                <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+                            <TextBlock Text="hugging face mirror" Style="{StaticResource Label}" VerticalAlignment="Center" />
+                            <TextBox x:Name="MirrorBox" Grid.Column="1" />
+                        </Grid>
+                        <TextBlock Style="{StaticResource Label}" Foreground="{DynamicResource TextFaint}"
+                                   Margin="0,6,0,0" TextWrapping="Wrap"
+                                   Text="Empty means huggingface.co itself. A mirror closer to you can be several times faster; some networks need one to reach the files at all." />
+
+                        <Grid Margin="0,10,0,2">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="180" />
+                                <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+                            <TextBlock Text="proxy" Style="{StaticResource Label}" VerticalAlignment="Center" />
+                            <TextBox x:Name="ProxyBox" Grid.Column="1" />
+                        </Grid>
+                        <TextBlock Style="{StaticResource Label}" Foreground="{DynamicResource TextFaint}"
+                                   Margin="0,6,0,0" TextWrapping="Wrap"
+                                   Text="Only for the outside world — GitHub and Hugging Face. Empty uses whatever Windows is told to use. The basalt server on this machine is never sent through a proxy." />
+
+                        <DockPanel Margin="0,18,0,0">
+                            <Button Content="Open settings folder" Click="OpenAppFolder_Click" HorizontalAlignment="Left" />
+                            <Button Content="Export configuration…" Click="ExportConfiguration_Click" Margin="10,0,0,0"
+                                    HorizontalAlignment="Left" />
+                            <TextBlock Style="{StaticResource Label}" Foreground="{DynamicResource TextFaint}"
+                                       Margin="12,0,0,0" TextWrapping="Wrap"
+                                       VerticalAlignment="Center"
+                                       Text="Basalt UI keeps its own settings and a timestamped backup of every config save here — not next to basalt." />
+                        </DockPanel>
+                    </StackPanel>
+                </ScrollViewer>
+            </Grid>
+
+            <Grid x:Name="PageModels" Visibility="Collapsed">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="225" />
+                    <ColumnDefinition Width="20" />
+                    <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
+
+                <DockPanel Grid.Column="0" Margin="0,16,0,16">
+                    <StackPanel DockPanel.Dock="Bottom" Margin="0,10,0,0">
+                        <Button Content="Find models on Hugging Face…" HorizontalAlignment="Stretch" Click="FindModels_Click" />
+                    </StackPanel>
+                    <DockPanel DockPanel.Dock="Top" LastChildFill="False" Margin="0,0,0,8">
+                        <TextBlock Text="models in this config" Style="{StaticResource Label}" VerticalAlignment="Center" />
+                        <Button DockPanel.Dock="Right" Style="{StaticResource RowIconButton}" Click="AddModel_Click"
+                                ToolTip="Add a model to this config">
+                            <TextBlock Style="{StaticResource Icon}" FontSize="12" Text="&#xE710;" />
+                        </Button>
+                    </DockPanel>
+                    <ListBox x:Name="ModelsList" SelectionChanged="ModelsList_SelectionChanged">
+                        <ListBox.ItemTemplate>
+                            <DataTemplate>
+                                <Grid Margin="2,1">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="Auto" />
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="Auto" />
+                                    </Grid.ColumnDefinitions>
+                                    <c:Badge Grid.Column="0" Width="18" Height="18" Margin="0,0,7,0"
+                                             VerticalAlignment="Center" Identity="{Binding Badge}"
+                                             Visibility="{Binding BadgeVisibility}" />
+                                    <TextBlock Grid.Column="1" Text="{Binding Label}" VerticalAlignment="Center"
+                                               TextTrimming="CharacterEllipsis" ToolTip="{Binding Label}" />
+                                    <Button Grid.Column="2" Style="{StaticResource RowIconButton}"
+                                            Click="RemoveModelIcon_Click" ToolTip="Remove this model from the config">
+                                        <TextBlock Style="{StaticResource Icon}" FontSize="12" Text="&#xE74D;" />
+                                    </Button>
+                                </Grid>
+                            </DataTemplate>
+                        </ListBox.ItemTemplate>
+                    </ListBox>
+                </DockPanel>
+
+                <DockPanel Grid.Column="2" Margin="0,16,0,16">
+                    <Border DockPanel.Dock="Top" Style="{StaticResource Card}" Padding="14,10" Margin="0,0,0,10">
+                        <DockPanel LastChildFill="False">
+                            <TextBlock DockPanel.Dock="Left" Text="Add a field" Style="{StaticResource Label}"
+                                       VerticalAlignment="Center" />
+                            <Button DockPanel.Dock="Right" Content="Add to this model" Click="AddField_Click" />
+                            <ComboBox x:Name="AddFieldCombo" DockPanel.Dock="Right" Width="330" Margin="0,0,8,0" />
+                        </DockPanel>
+                    </Border>
+                    <TextBlock DockPanel.Dock="Top" x:Name="ModelHint" Style="{StaticResource Label}"
+                               Margin="0,0,0,8" TextWrapping="Wrap" />
+                    <Border x:Name="PreviewCard" DockPanel.Dock="Bottom" Style="{StaticResource Card}"
+                            Padding="16,12" Margin="0,10,0,0" Visibility="Collapsed">
+                        <StackPanel>
+                            <DockPanel LastChildFill="False">
+                                <TextBlock DockPanel.Dock="Left"
+                                           Text="load preview — how it would sit on this machine"
+                                           Style="{StaticResource CardTitle}" />
+                            </DockPanel>
+                            <TextBlock x:Name="PreviewVerdict" Margin="0,6,0,0" TextWrapping="Wrap"
+                                       FontWeight="SemiBold" />
+                            <StackPanel x:Name="PreviewRows" Margin="0,8,0,0" />
+                            <TextBlock x:Name="PreviewNote" Style="{StaticResource Label}"
+                                       Foreground="{DynamicResource TextFaint}" Margin="0,7,0,0" TextWrapping="Wrap" />
+                        </StackPanel>
+                    </Border>
+                    <ScrollViewer VerticalScrollBarVisibility="Auto">
+                        <StackPanel x:Name="ModelFields" />
+                    </ScrollViewer>
+                </DockPanel>
+            </Grid>
+
+            <Grid x:Name="PageConfigs" Visibility="Collapsed">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="260" />
+                    <ColumnDefinition Width="16" />
+                    <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
+                <DockPanel Grid.Column="0" Margin="0,16,0,16">
+                    <DockPanel DockPanel.Dock="Top" LastChildFill="False" Margin="0,0,0,8">
+                        <Button DockPanel.Dock="Right" Style="{StaticResource RowIconButton}"
+                                Click="AddProfile_Click" ToolTip="Add a config">
+                            <TextBlock Style="{StaticResource Icon}" FontSize="12" Text="&#xE710;" />
+                        </Button>
+                    </DockPanel>
+                    <ListBox x:Name="ProfilesList" SelectionChanged="ProfilesList_SelectionChanged"
+                             MouseDoubleClick="ProfilesList_DoubleClick" PreviewMouseRightButtonDown="ProfilesList_RightDown">
+                        <ListBox.ItemTemplate>
+                            <DataTemplate>
+                                <Grid Margin="2,1">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="Auto" />
+                                        <ColumnDefinition Width="Auto" />
+                                    </Grid.ColumnDefinitions>
+                                    <TextBlock Grid.Column="0" Text="{Binding}" VerticalAlignment="Center"
+                                               TextTrimming="CharacterEllipsis" ToolTip="{Binding}" />
+                                    <Button Grid.Column="1" Style="{StaticResource RowIconButton}"
+                                            Click="DuplicateProfileIcon_Click" ToolTip="Duplicate this config">
+                                        <TextBlock Style="{StaticResource Icon}" FontSize="12" Text="&#xE8C8;" />
+                                    </Button>
+                                    <Button Grid.Column="2" Style="{StaticResource RowIconButton}"
+                                            Click="DeleteProfileIcon_Click" ToolTip="Delete this config">
+                                        <TextBlock Style="{StaticResource Icon}" FontSize="12" Text="&#xE74D;" />
+                                    </Button>
+                                </Grid>
+                            </DataTemplate>
+                        </ListBox.ItemTemplate>
+                        <ListBox.ContextMenu>
+                            <ContextMenu>
+                                <MenuItem Header="Rename" Click="RenameProfile_Click" />
+                                <MenuItem Header="Duplicate" Click="DuplicateProfileMenuItem_Click" />
+                                <MenuItem Header="Delete" Click="DeleteProfileMenuItem_Click" />
+                            </ContextMenu>
+                        </ListBox.ContextMenu>
+                    </ListBox>
+                </DockPanel>
+
+                <Grid Grid.Column="2" Margin="0,16,0,16">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="*" />
+                    </Grid.RowDefinitions>
+
+                    <Border Grid.Row="0" Style="{StaticResource Card}" Padding="14,10" Margin="0,0,0,10">
+                        <StackPanel>
+                            <Grid Margin="0,0,0,6">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="110" />
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <TextBlock Text="config file" Style="{StaticResource Label}" VerticalAlignment="Center" />
+                                <TextBox x:Name="ProfileFileBox" Grid.Column="1" Margin="0,0,8,0"
+                                         LostFocus="ProfileFile_LostFocus" />
+                                <Button Grid.Column="2" Content="Browse…" Click="ProfileBrowse_Click" Margin="0,0,8,0" />
+                                <Button Grid.Column="4" x:Name="ConfigPreviewButton" Content="Preview"
+                                        Click="PreviewButton_Click" Margin="8,0,0,0" />
+                            </Grid>                            <Grid Margin="0,3,0,0">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="110" />
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="16" />
+                                    <ColumnDefinition Width="110" />
+                                    <ColumnDefinition Width="*" />
+                                </Grid.ColumnDefinitions>
+                                <TextBlock Text="api key" Style="{StaticResource Label}" VerticalAlignment="Center" />
+                                <PasswordBox x:Name="ProfileKeyBox" Grid.Column="1" Margin="0,0,8,0"
+                                             LostFocus="ProfileKey_LostFocus" />
+                                <TextBlock Text="extra args" Grid.Column="3" Style="{StaticResource Label}" VerticalAlignment="Center" />
+                                <TextBox x:Name="ProfileArgsBox" Grid.Column="4" LostFocus="ProfileArgs_LostFocus" />
+                            </Grid>
+                            <DockPanel Margin="0,8,0,0" LastChildFill="False">
+                                <CheckBox x:Name="ProfileStartCheck" Content="Start this config when Basalt UI opens"
+                                          Checked="ProfileStart_Changed" Unchecked="ProfileStart_Changed" />
+                            </DockPanel>
+                        </StackPanel>
+                    </Border>
+                    <!-- ============ the config's own sub-tabs, the same shape as the main ones ============ -->
+                    <TabControl Grid.Row="1" x:Name="ConfigTabs" SelectionChanged="ConfigTabs_SelectionChanged" Margin="0,0,0,0">
+                        <TabItem Header="Models" />
+                        <TabItem Header="Server" />
+                        <TabItem Header="Engine" />
+                        <TabItem Header="Raw JSON" />
+                    </TabControl>
+
+                    <Grid Grid.Row="2" Margin="0,14,0,0">
+                        <Grid x:Name="ConfigPageModels" Visibility="Collapsed">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="225" />
+                                <ColumnDefinition Width="20" />
+                                <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+
+                            <DockPanel Grid.Column="0" Margin="0,0,0,0">
+                                <DockPanel DockPanel.Dock="Top" LastChildFill="False" Margin="0,0,0,8">
+                                    <TextBlock Text="models in this config" Style="{StaticResource Label}" VerticalAlignment="Center" />
+                                    <Button DockPanel.Dock="Right" Style="{StaticResource RowIconButton}" Click="AddModel_Click"
+                                            ToolTip="Add a model to this config">
+                                        <TextBlock Style="{StaticResource Icon}" FontSize="12" Text="&#xE710;" />
+                                    </Button>
+                                </DockPanel>
+                                <ListBox x:Name="ConfigModelsList" SelectionChanged="ConfigModelsList_SelectionChanged">
+                                    <ListBox.ItemTemplate>
+                                        <DataTemplate>
+                                            <Grid Margin="2,1">
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="Auto" />
+                                                    <ColumnDefinition Width="*" />
+                                                    <ColumnDefinition Width="Auto" />
+                                                </Grid.ColumnDefinitions>
+                                                <c:Badge Grid.Column="0" Width="18" Height="18" Margin="0,0,7,0"
+                                                         VerticalAlignment="Center" Identity="{Binding Badge}"
+                                                         Visibility="{Binding BadgeVisibility}" />
+                                                <TextBlock Grid.Column="1" Text="{Binding Label}" VerticalAlignment="Center"
+                                                           TextTrimming="CharacterEllipsis" ToolTip="{Binding Label}" />
+                                                <Button Grid.Column="2" Style="{StaticResource RowIconButton}"
+                                                        Click="RemoveModelIcon_Click" ToolTip="Remove this model from the config">
+                                                    <TextBlock Style="{StaticResource Icon}" FontSize="12" Text="&#xE74D;" />
+                                                </Button>
+                                            </Grid>
+                                        </DataTemplate>
+                                    </ListBox.ItemTemplate>
+                                </ListBox>
+                            </DockPanel>
+
+                            <DockPanel Grid.Column="2" Margin="0,0,0,0">
+                                <Border Visibility="Collapsed" DockPanel.Dock="Top" Style="{StaticResource Card}" Padding="14,10" Margin="0,0,0,10">
+                                    <DockPanel LastChildFill="False">
+                                        <TextBlock DockPanel.Dock="Left" Text="Add a field" Style="{StaticResource Label}"
+                                                   VerticalAlignment="Center" />
+                                        <Button DockPanel.Dock="Right" Content="Add to this model" Click="ConfigAddField_Click" />
+                                        <ComboBox x:Name="ConfigAddFieldCombo" DockPanel.Dock="Right" Width="330" Margin="0,0,8,0" />
+                                    </DockPanel>
+                                </Border>
+                                <TextBlock DockPanel.Dock="Top" x:Name="ConfigModelHint" Style="{StaticResource Label}"
+                                           Margin="0,0,0,8" TextWrapping="Wrap" />
+                                <Border x:Name="ConfigPreviewCard" DockPanel.Dock="Bottom" Style="{StaticResource Card}"
+                                        Padding="16,12" Margin="0,10,0,0" Visibility="Collapsed">
+                                    <StackPanel>
+                                        <TextBlock DockPanel.Dock="Top"
+                                                   Text="load preview — how it would sit on this machine"
+                                                   Style="{StaticResource CardTitle}" />
+                                        <TextBlock x:Name="ConfigPreviewVerdict" Margin="0,6,0,0" TextWrapping="Wrap"
+                                                   FontWeight="SemiBold" />
+                                        <StackPanel x:Name="ConfigPreviewRows" Margin="0,8,0,0" />
+                                        <TextBlock x:Name="ConfigPreviewNote" Style="{StaticResource Label}"
+                                                   Foreground="{DynamicResource TextFaint}" Margin="0,7,0,0" TextWrapping="Wrap" />
+                                    </StackPanel>
+                                </Border>
+                                <ScrollViewer VerticalScrollBarVisibility="Auto">
+                                    <StackPanel x:Name="ConfigEntryFields" />
+                                </ScrollViewer>
+                            </DockPanel>
+                        </Grid>
+
+                        <Grid x:Name="ConfigPageServer" Visibility="Collapsed">
+                            <DockPanel Margin="0,0,0,0">
+                                <Border Visibility="Collapsed" DockPanel.Dock="Top" Style="{StaticResource Card}" Padding="14,10" Margin="0,0,0,10">
+                                    <DockPanel LastChildFill="False">
+                                        <TextBlock DockPanel.Dock="Left" x:Name="ConfigServerNote" Text="Address the server listens on."
+                                                   Style="{StaticResource Label}" TextWrapping="Wrap" MaxWidth="560" VerticalAlignment="Center" />
+                                        <Button DockPanel.Dock="Right" Content="Add" Click="ConfigAddServerField_Click" />
+                                        <ComboBox x:Name="ConfigAddServerFieldCombo" DockPanel.Dock="Right" Width="300" Margin="0,0,8,0" />
+                                    </DockPanel>
+                                </Border>
+                                <ScrollViewer VerticalScrollBarVisibility="Auto">
+                                    <StackPanel x:Name="ConfigServerFields" MaxWidth="780" HorizontalAlignment="Left" />
+                                </ScrollViewer>
+                            </DockPanel>
+                        </Grid>
+
+                        <Grid x:Name="ConfigPageEngine" Visibility="Collapsed">
+                            <DockPanel Margin="0,0,0,0">
+                                <Border Visibility="Collapsed" DockPanel.Dock="Top" Style="{StaticResource Card}" Padding="14,10" Margin="0,0,0,10">
+                                    <DockPanel LastChildFill="False">
+                                        <TextBlock DockPanel.Dock="Left"
+                                                   Text="Defaults for every model in this config. A field set on a single model wins over the same field here."
+                                                   Style="{StaticResource Label}" TextWrapping="Wrap" MaxWidth="560" VerticalAlignment="Center" />
+                                        <Button DockPanel.Dock="Right" Content="Add" Click="ConfigAddEngineField_Click" />
+                                        <ComboBox x:Name="ConfigAddEngineFieldCombo" DockPanel.Dock="Right" Width="300" Margin="0,0,8,0" />
+                                    </DockPanel>
+                                </Border>
+                                <ScrollViewer VerticalScrollBarVisibility="Auto">
+                                    <StackPanel x:Name="ConfigEngineFields" MaxWidth="780" HorizontalAlignment="Left" />
+                                </ScrollViewer>
+                            </DockPanel>
+                        </Grid>
+
+                        <Grid x:Name="ConfigPageRaw" Visibility="Collapsed">
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="*" />
+                                <RowDefinition Height="Auto" />
+                            </Grid.RowDefinitions>
+
+                            <DockPanel Grid.Row="0" LastChildFill="False" Margin="0,0,0,10">
+                                <Button DockPanel.Dock="Left" Content="Reformat" Click="ReformatConfig_Click" Margin="0,0,8,0" />
+                                <Button DockPanel.Dock="Left" Content="Check" Click="CheckConfig_Click" />
+                                <TextBlock DockPanel.Dock="Left" Style="{StaticResource Label}" VerticalAlignment="Center"
+                                           Margin="14,0,0,0"
+                                           Text="edits here are what Save keeps — unknown keys survive" />
+                                <Button DockPanel.Dock="Right" Content="Apply to the form" Click="ApplyConfigRaw_Click" />
+                            </DockPanel>
+
+                            <Border Grid.Row="1" Style="{StaticResource Card}" Padding="0">
+                                <TextBox x:Name="ConfigRawBox" Margin="0"
+                                         Background="Transparent" BorderThickness="0"
+                                         AcceptsReturn="True" AcceptsTab="True"
+                                         FontFamily="{StaticResource FontMono}" FontSize="12.5"
+                                         Padding="12,10"
+                                         TextWrapping="NoWrap"
+                                         VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto"
+                                         VerticalContentAlignment="Stretch"
+                                         IsUndoEnabled="True" />
+                            </Border>
+
+                            <Border Grid.Row="2" Style="{StaticResource Card}" Margin="0,12,0,0" Padding="14,10">
+                                <DockPanel>
+                                    <TextBlock DockPanel.Dock="Top" Text="Problems" Style="{StaticResource CardTitle}" Margin="0,0,0,6" />
+                                    <ListBox x:Name="ConfigIssuesList" BorderThickness="0" Background="Transparent" />
+                                </DockPanel>
+                            </Border>
+                        </Grid>
+                    </Grid>
+                </Grid>
+            </Grid>
+
+            <Grid x:Name="PageServer" Visibility="Collapsed">
+                <DockPanel Margin="0,16,0,16">
+                    <Border DockPanel.Dock="Top" Style="{StaticResource Card}" Padding="14,10" Margin="0,0,0,10">
+                        <DockPanel LastChildFill="False">
+                            <TextBlock DockPanel.Dock="Left" x:Name="ServerNote" Text="Address the server listens on."
+                                       Style="{StaticResource Label}" TextWrapping="Wrap" MaxWidth="560" VerticalAlignment="Center" />
+                            <Button DockPanel.Dock="Right" Content="Add" Click="AddServerField_Click" />
+                            <ComboBox x:Name="AddServerFieldCombo" DockPanel.Dock="Right" Width="300" Margin="0,0,8,0" />
+                        </DockPanel>
+                    </Border>
+                    <ScrollViewer VerticalScrollBarVisibility="Auto">
+                        <StackPanel x:Name="ServerFields" MaxWidth="780" HorizontalAlignment="Left" />
+                    </ScrollViewer>
+                </DockPanel>
+            </Grid>
+
+            <Grid x:Name="PageEngine" Visibility="Collapsed">
+                <DockPanel Margin="0,16,0,16">
+                    <Border DockPanel.Dock="Top" Style="{StaticResource Card}" Padding="14,10" Margin="0,0,0,10">
+                        <DockPanel LastChildFill="False">
+                            <TextBlock DockPanel.Dock="Left"
+                                       Text="Defaults for every model. A field set on a single model wins over the same field here."
+                                       Style="{StaticResource Label}" TextWrapping="Wrap" MaxWidth="560" VerticalAlignment="Center" />
+                            <Button DockPanel.Dock="Right" Content="Add" Click="AddEngineField_Click" />
+                            <ComboBox x:Name="AddEngineFieldCombo" DockPanel.Dock="Right" Width="300" Margin="0,0,8,0" />
+                        </DockPanel>
+                    </Border>
+                    <ScrollViewer VerticalScrollBarVisibility="Auto">
+                        <StackPanel x:Name="EngineFields" MaxWidth="780" HorizontalAlignment="Left" />
+                    </ScrollViewer>
+                </DockPanel>
+            </Grid>
+
+            <Grid x:Name="PageRaw" Visibility="Collapsed">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="*" />
+                    <RowDefinition Height="Auto" />
+                </Grid.RowDefinitions>
+
+                <DockPanel Grid.Row="0" LastChildFill="False" Margin="0,14,0,10">
+                    <Button DockPanel.Dock="Left" Content="Reformat" Click="Reformat_Click" Margin="0,0,8,0" />
+                    <Button DockPanel.Dock="Left" Content="Check" Click="Check_Click" />
+                    <TextBlock DockPanel.Dock="Left" Style="{StaticResource Label}" VerticalAlignment="Center"
+                               Margin="14,0,0,0"
+                               Text="edits here are what Save writes — unknown keys are kept" />
+                    <Button DockPanel.Dock="Right" Content="Apply to the form" Click="ApplyRaw_Click" />
+                </DockPanel>
+
+                <Border Grid.Row="1" Style="{StaticResource Card}" Padding="0">
+                    <TextBox x:Name="RawBox" Margin="0"
+                             Background="Transparent" BorderThickness="0"
+                             AcceptsReturn="True" AcceptsTab="True"
+                             FontFamily="{StaticResource FontMono}" FontSize="12.5"
+                             Padding="12,10"
+                             TextWrapping="NoWrap"
+                             VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto"
+                             VerticalContentAlignment="Stretch"
+                             IsUndoEnabled="True" />
+                </Border>
+
+                <Border Grid.Row="2" Style="{StaticResource Card}" Margin="0,12,0,16" Padding="14,10">
+                    <DockPanel>
+                        <TextBlock DockPanel.Dock="Top" Text="Problems" Style="{StaticResource CardTitle}" Margin="0,0,0,6" />
+                        <ListBox x:Name="IssuesList" BorderThickness="0" Background="Transparent" />
+                    </DockPanel>
+                </Border>
+            </Grid>
+        </Grid>
+
+        <Border x:Name="SettingsFooter" Grid.Row="3" BorderBrush="{DynamicResource Line}" BorderThickness="0,1,0,0"
+                Margin="20,12,20,0" Padding="0,10,0,10">
+            <DockPanel LastChildFill="False">
+                <CheckBox x:Name="RestartAfterSaveCheck" DockPanel.Dock="Left" Content="Restart basalt after saving"
+                          VerticalAlignment="Center" />
+                <TextBlock DockPanel.Dock="Right" x:Name="FootText" Style="{StaticResource Label}"
+                           VerticalAlignment="Center" Text="basalt reads the config only when it starts" />
+            </DockPanel>
+        </Border>
+    </Grid>
+</UserControl>
